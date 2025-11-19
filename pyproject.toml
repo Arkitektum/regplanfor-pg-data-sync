@@ -1,0 +1,12 @@
+[project]
+name = "reguleringsplanforslag-pg-data-sync"
+version = "0.1.0"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "asyncio>=4.0.0",
+    "pg-data-sync",
+]
+
+[tool.uv.sources]
+pg-data-sync = { git = "https://github.com/Arkitektum/pg-data-sync" }

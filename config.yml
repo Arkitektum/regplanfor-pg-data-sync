@@ -1,0 +1,47 @@
+dataset:
+  metadata_id: 1bef5134-0439-4fae-a7c1-1d024e7e667b
+  area_code: "0000"
+  area_type: landsdekkende
+  epsg: "25833"
+  format: PostGIS
+  files:
+    - db_name: reguleringsplanforslag
+      db_role: geonorprd
+indexing:
+  - dbs:
+      - reguleringsplanforslag
+    schemas:
+      - reguleringsplanforslag_vn1
+      - reguleringsplanforslag_vn2
+      - reguleringsplanforslag_vn3
+      - reguleringsplanforslag_vn4
+      - reguleringsplanforslag_vn5
+    tables:
+      - pblmidlbygganleggomrade_omrade_mv
+      - rbbevaringomrade_omrade_mv
+      - rbfareomrade_omrade_mv
+      - rbformalomrade_omrade_mv
+      - rbfornyelseomrade_omrade_mv
+      - rbrekkefolgeomrade_omrade_mv
+      - rbrestriksjonomrade_omrade_mv
+      - rpangitthensynsone_omrade_mv
+      - rparealformalomrade_omrade_mv
+      - rpbandleggingsone_omrade_mv
+      - rpbestemmelseomrade_omrade_mv
+      - rpdetaljeringsone_omrade_mv
+      - rpfaresone_omrade_mv
+      - rpgjennomforingsone_omrade_mv
+      - rpinfrastruktursone_omrade_mv
+      - rpjuridisklinje_senterlinje_mv
+      - rpjuridiskpunkt_objektposisjon_mv
+      - rpomrade_omrade_mv
+      - rppaskrift_tekstplassering_mv
+      - rpregulerthoyde_senterlinje_mv
+      - rpsikringsone_omrade_mv
+      - rpstoysone_omrade_mv
+      - rppaskrift_tekstplassering_mvt_mv
+      - rpjuridisklinje_senterlinje_mvt_mv
+    geom_index: true
+    indexes:
+      - [objid]
+      - [planidentifikasjon, omradeid]
