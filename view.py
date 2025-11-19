@@ -1,6 +1,6 @@
 import time
 import traceback
-from typing import List
+from typing import List, Optional
 from pg_data_sync import db, utils
 from pg_data_sync.models import ExitCode
 
@@ -30,13 +30,11 @@ TABLES = [
     'rpinfrastruktursone_omrade',
     'rpjuridisklinje_senterlinje',
     'rpjuridiskpunkt_objektposisjon',
-    'rpomrade_omrade',
     'rppaskrift_tekstplassering',
     'rpregulerthoyde_senterlinje',
     'rpsikringsone_omrade',
     'rpstoysone_omrade'
 ]
-
 
 async def create_materialized_views() -> ExitCode:
     print('Creating materialized views...')
@@ -48,8 +46,23 @@ async def create_materialized_views() -> ExitCode:
         created = 0
 
         for schema_name in SCHEMAS:
+            result = await _create_materialized_view(db_name, schema_name, 'rpomrade_omrade', "WHERE planstatus = '2'")
+
+            if result:
+                created += 1            
+
+        where_clause = """
+            WHERE EXISTS (
+                SELECT 1
+                FROM {0}.rpomrade_omrade_mv AS rpo
+                WHERE kommunenummer = rpo.kommunenummer
+                    AND planidentifikasjon = rpo.planidentifikasjon 
+            )
+        """
+        
+        for schema_name in SCHEMAS:
             for table_name in TABLES:
-                result = await _create_materialized_view(db_name, schema_name, table_name)
+                result = await _create_materialized_view(db_name, schema_name, table_name, where_clause.format(schema_name))
 
                 if result:
                     created += 1
@@ -75,7 +88,7 @@ async def create_materialized_views() -> ExitCode:
         return ExitCode.FAILURE
 
 
-async def _create_materialized_view(db_name: str, schema_name: str, table_name: str) -> bool:
+async def _create_materialized_view(db_name: str, schema_name: str, table_name: str, where_clause: str = '') -> bool:
     view_name = f'{table_name}_mv'
 
     if await db.materialized_view_exists(db_name, schema_name, view_name):
@@ -97,9 +110,10 @@ async def _create_materialized_view(db_name: str, schema_name: str, table_name: 
 
     sql = """
         CREATE MATERIALIZED VIEW {0}.{1} AS
-        SELECT {2}
+        SELECT {2} 
         FROM {3}.{4}
-    """.format(schema_name, view_name, ', '.join(columns), schema_name, table_name)
+        {5}
+    """.format(schema_name, view_name, ', '.join(columns), schema_name, table_name, where_clause)
 
     return await _execute_query(sql, db_name)
 
