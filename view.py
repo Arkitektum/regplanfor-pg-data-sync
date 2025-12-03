@@ -1,6 +1,6 @@
 import time
 import traceback
-from typing import List, Optional
+from typing import List
 from pg_data_sync import db, utils
 from pg_data_sync.models import ExitCode
 
@@ -17,7 +17,7 @@ TABLES = [
     'rbbevaringomrade_omrade',
     'rbfareomrade_omrade',
     'rbformalomrade_omrade',
-    'rbfornyelseomrade_omrade',  
+    'rbfornyelseomrade_omrade',
     'rbrekkefolgeomrade_omrade',
     'rbrestriksjonomrade_omrade',
     'rpangitthensynsone_omrade',
@@ -36,6 +36,7 @@ TABLES = [
     'rpstoysone_omrade'
 ]
 
+
 async def create_materialized_views() -> ExitCode:
     print('Creating materialized views...')
 
@@ -46,10 +47,16 @@ async def create_materialized_views() -> ExitCode:
         created = 0
 
         for schema_name in SCHEMAS:
-            result = await _create_materialized_view(db_name, schema_name, 'rpomrade_omrade', "WHERE planstatus = '2'")
+            result = await _create_materialized_view(db_name, schema_name, 'rpomrade_omrade', view_name='rpomrade_omrade_pi_mv', where_clause="WHERE planstatus = '1'")
 
             if result:
-                created += 1            
+                created += 1
+
+        for schema_name in SCHEMAS:
+            result = await _create_materialized_view(db_name, schema_name, 'rpomrade_omrade', where_clause="WHERE planstatus = '2'")
+
+            if result:
+                created += 1
 
         where_clause = """
             WHERE EXISTS (
@@ -59,14 +66,14 @@ async def create_materialized_views() -> ExitCode:
                     AND planidentifikasjon = rpo.planidentifikasjon 
             )
         """
-        
+
         for schema_name in SCHEMAS:
             for table_name in TABLES:
-                result = await _create_materialized_view(db_name, schema_name, table_name, where_clause.format(schema_name))
+                result = await _create_materialized_view(db_name, schema_name, table_name, where_clause=where_clause.format(schema_name))
 
                 if result:
                     created += 1
-                
+
         for schema_name in SCHEMAS:
             result = await _create_materialized_view_rpjuridisklinje_senterlinje_mvt(db_name, schema_name)
 
@@ -77,7 +84,7 @@ async def create_materialized_views() -> ExitCode:
             result = await _create_materialized_view_rppaskrift_tekstplassering_mvt(db_name, schema_name)
 
             if result:
-                created += 1                
+                created += 1
 
         print(
             f'{created} materialized views created in {round(time.time() - start, 2)} sec.')
@@ -88,8 +95,9 @@ async def create_materialized_views() -> ExitCode:
         return ExitCode.FAILURE
 
 
-async def _create_materialized_view(db_name: str, schema_name: str, table_name: str, where_clause: str = '') -> bool:
-    view_name = f'{table_name}_mv'
+async def _create_materialized_view(db_name: str, schema_name: str, table_name: str, **kwargs) -> bool:
+    where_clause = kwargs.get('where_clause', '')
+    view_name = kwargs.get('view_name', f'{table_name}_mv')
 
     if await db.materialized_view_exists(db_name, schema_name, view_name):
         print(f'Materialized view {view_name} already exists. Skipping...')
